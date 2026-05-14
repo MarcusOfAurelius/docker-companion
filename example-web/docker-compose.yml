@@ -1,0 +1,18 @@
+services:
+  web:
+    image: nginx:alpine
+    container_name: example_web
+    environment:
+      - SUBDOMAIN=${subdomain}
+      - APP_NAME=${app_name}
+    ports:
+      - "8080:80"
+    volumes:
+      - ./html:/usr/share/nginx/html:ro
+    restart: unless-stopped
+    networks:
+      - app_network
+
+networks:
+  app_network:
+    driver: bridge

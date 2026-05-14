@@ -1,0 +1,15 @@
+# OS specifiek
+.DS_Store
+Thumbs.db
+
+# Editor directories
+.vscode/
+.idea/
+
+# Tijdelijke bestanden
+*.log
+*.tmp
+*~
+
+# Lokale configuratie (pas aan naar wens)
+# docker-apps.conf
