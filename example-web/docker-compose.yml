@@ -1,7 +1,7 @@
 services:
   web:
     image: nginx:alpine
-    container_name: example_web
+    container_name: ${app_name}
     environment:
       - SUBDOMAIN=${subdomain}
       - APP_NAME=${app_name}

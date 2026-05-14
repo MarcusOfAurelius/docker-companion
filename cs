@@ -3,7 +3,7 @@
 # Container Service (cs.sh) - Docker Management Script
 # Usage: ./cs.sh [up|down|details|ps]
 
-CONFIG_FILE="app-config.sh"
+CONFIG_FILE=".env"
 SCRIPT_DIR="."
 
 # Function to load configuration from docker-app.sh
@@ -27,7 +27,7 @@ cmd_up() {
     echo "Starting application: $app_name (subdomain: $subdomain)"
     echo "---"
     cd "$SCRIPT_DIR"
-    docker-compose up -d
+    sudo docker compose up -d
     echo "---"
     echo "Application started successfully!"
 }
@@ -38,10 +38,29 @@ cmd_down() {
     echo "Stopping application: $app_name"
     echo "---"
     cd "$SCRIPT_DIR"
-    docker-compose down
+    sudo docker compose down
     echo "---"
     echo "Application stopped successfully!"
 }
+
+
+# Function to show logs in containers
+cmd_logs() {
+    load_config
+    echo "Logs of application: $app_name"
+    echo "---"
+    sudo docker compose logs $app_name
+    echo "---"
+    echo "End of logging"
+}
+
+# Function to open shell in containers
+cmd_shell() {
+    load_config
+    echo "Application: $app_name shell"
+    sudo docker exec -it $app_name sh
+}
+
 
 # Function to show details of the application
 cmd_details() {
@@ -53,7 +72,7 @@ cmd_details() {
     
     # Get container information from docker-compose
     cd "$SCRIPT_DIR"
-    CONTAINERS=$(docker-compose ps -q 2>/dev/null)
+    CONTAINERS=$(sudo docker compose ps -q 2>/dev/null)
     
     if [ -z "$CONTAINERS" ]; then
         echo "No containers running for this application."
@@ -62,35 +81,35 @@ cmd_details() {
     
     for container_id in $CONTAINERS; do
         # Get container details
-        CONTAINER_NAME=$(docker inspect --format='{{.Name}}' $container_id | sed 's/\///')
-        CONTAINER_STATUS=$(docker inspect --format='{{.State.Status}}' $container_id)
-        CONTAINER_IMAGE=$(docker inspect --format='{{.Config.Image}}' $container_id)
+        CONTAINER_NAME=$(sudo docker inspect --format='{{.Name}}' $container_id | sed 's/\///')
+        CONTAINER_STATUS=$(sudo docker inspect --format='{{.State.Status}}' $container_id)
+        CONTAINER_IMAGE=$(sudo docker inspect --format='{{.Config.Image}}' $container_id)
         
         echo "=== Container: $CONTAINER_NAME ==="
         echo "Status: $CONTAINER_STATUS"
         echo "Image: $CONTAINER_IMAGE"
         
         # Get IP address
-        CONTAINER_IP=$(docker inspect --format='{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' $container_id)
+        CONTAINER_IP=$(sudo docker inspect --format='{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' $container_id)
         echo "IP Address: $CONTAINER_IP"
         
         # Get port mappings
         echo "Port Mappings:"
-        docker port $container_id 2>/dev/null | while read line; do
+        sudo docker port $container_id 2>/dev/null | while read line; do
             echo "  $line"
         done
         
         # Get network information
         echo "Networks:"
-        docker inspect --format='{{range $key, $value := .NetworkSettings.Networks}}  {{$key}}: {{$value.IPAddress}}{{"\n"}}{{end}}' $container_id
+        sudo docker inspect --format='{{range $key, $value := .NetworkSettings.Networks}}  {{$key}}: {{$value.IPAddress}}{{"\n"}}{{end}}' $container_id
         
         # Get environment variables
         echo "Environment Variables:"
-        docker inspect --format='{{range .Config.Env}}  {{.}}{{"\n"}}{{end}}' $container_id | grep -E "(APP_NAME|SUBDOMAIN)"
+        sudo docker inspect --format='{{range .Config.Env}}  {{.}}{{"\n"}}{{end}}' $container_id | grep -E "(APP_NAME|SUBDOMAIN)"
         
         # Get volumes
         echo "Volumes:"
-        docker inspect --format='{{range .Mounts}}  {{.Source}} -> {{.Destination}} ({{.Type}}){{"\n"}}{{end}}' $container_id
+        sudo docker inspect --format='{{range .Mounts}}  {{.Source}} -> {{.Destination}} ({{.Type}}){{"\n"}}{{end}}' $container_id
         
         echo ""
     done
@@ -99,7 +118,7 @@ cmd_details() {
 # Function to show all running containers
 cmd_ps() {
     echo "=== All Running Docker Containers ==="
-    docker ps --format "table {{.ID}}\t{{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}"
+    sudo docker ps --format "table {{.ID}}\t{{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}"
 }
 
 # Main command dispatcher
@@ -113,8 +132,14 @@ case "$1" in
     details)
         cmd_details
         ;;
+    logs)
+        cmd_logs
+        ;;
     ps)
         cmd_ps
+        ;;
+    shell)
+        cmd_shell
         ;;
     *)
         echo "Usage: $0 {up|down|details|ps}"
@@ -124,6 +149,8 @@ case "$1" in
         echo "  down    - Stop the application (reads config from $CONFIG_FILE)"
         echo "  details - Show detailed information about the running application including IP"
         echo "  ps      - Show all running Docker containers"
+        echo "  logs    - Show container application logs"
+        echo "  shell    - Open container application shell"
         exit 1
         ;;
 esac
